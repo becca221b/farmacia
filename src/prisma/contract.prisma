@@ -1,0 +1,275 @@
+// use prisma-8
+// Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
+
+model CategoriasProducto {
+  id          Int                                    @id(map: "categorias_producto_pkey") @default(autoincrement())
+  nombre      String(storage: varchar, length: 100)  @unique(map: "uq_categorias_producto_nombre")
+  descripcion String(storage: varchar, length: 255)?
+  activo      Boolean                                @default(true)
+  productos   Productos[]
+
+  @@map("categorias_producto")
+}
+
+model Productos {
+  id                    Int                                    @id(map: "productos_pkey") @default(autoincrement())
+  categoriaId           Int                                    @map("categoria_id")
+  codigo                String(storage: varchar, length: 50)   @unique(map: "uq_productos_codigo")
+  nombre                String(storage: varchar, length: 150)
+  principioActivo       String(storage: varchar, length: 150)? @map("principio_activo")
+  presentacion          String(storage: varchar, length: 100)?
+  unidadMedida          String(storage: varchar, length: 30)   @map("unidad_medida")
+  admiteFraccion        Boolean                                @default(false) @map("admite_fraccion")
+  requiereLote          Boolean                                @default(true) @map("requiere_lote")
+  requiereVencimiento   Boolean                                @default(true) @map("requiere_vencimiento")
+  stockMinimoGlobal     Decimal(precision: 12, scale: 2)       @default(0) @map("stock_minimo_global")
+  diasAlertaVencimiento Int                                    @default(30) @map("dias_alerta_vencimiento")
+  activo                Boolean                                @default(true)
+  createdAt             DateTime(precision: 6)                 @default(now()) @map("created_at")
+  updatedAt             DateTime(precision: 6)                 @default(now()) @map("updated_at")
+  alertas               Alertas[]
+  lotes                 Lotes[]
+  movimientoDetalles    MovimientoDetalles[]
+  stocks                Stock[]
+  categoria             CategoriasProducto                     @relation(fields: [categoriaId], references: [id], onDelete: Restrict, map: "fk_productos_categoria")
+
+  @@index([categoriaId], map: "idx_productos_categoria")
+  @@index([nombre], map: "idx_productos_nombre")
+  @@check(expression: sql`(dias_alerta_vencimiento > 0)`, map: "chk_productos_dias_alerta")
+  @@check(expression: sql`(stock_minimo_global >= (0)::numeric)`, map: "chk_productos_stock_minimo")
+  @@check(expression: sql`((NOT requiere_vencimiento) OR requiere_lote)`, map: "chk_productos_vencimiento_con_lote")
+  @@map("productos")
+}
+
+model Lotes {
+  id                                   Int                                    @id(map: "lotes_pkey") @default(autoincrement())
+  productoId                           Int                                    @map("producto_id")
+  numeroLote                           String(storage: varchar, length: 60)   @map("numero_lote")
+  fechaVencimiento                     Date?                                  @map("fecha_vencimiento")
+  fechaIngreso                         DateTime(precision: 6)                 @default(now()) @map("fecha_ingreso")
+  observaciones                        String(storage: varchar, length: 255)?
+  activo                               Boolean                                @default(true)
+  createdAt                            DateTime(precision: 6)                 @default(now()) @map("created_at")
+  updatedAt                            DateTime(precision: 6)                 @default(now()) @map("updated_at")
+  alertas                              Alertas[]                              @relation(name: "fk_alertas_lote")
+  alertasAlertas                       Alertas[]                              @relation(name: "fk_alertas_lote_producto")
+  producto                             Productos                              @relation(fields: [productoId], references: [id], onDelete: Restrict, map: "fk_lotes_producto", index: "uq_lotes_producto_numero")
+  movimientoDetalles                   MovimientoDetalles[]                   @relation(name: "fk_detalles_lote")
+  movimientoDetallesMovimientoDetalles MovimientoDetalles[]                   @relation(name: "fk_detalles_lote_producto")
+  stocks                               Stock[]                                @relation(name: "fk_stock_lote")
+  stocksStock                          Stock[]                                @relation(name: "fk_stock_lote_producto")
+
+  @@unique([id, productoId], map: "uq_lotes_id_producto")
+  @@unique([productoId, numeroLote], map: "uq_lotes_producto_numero")
+  @@index([productoId, fechaVencimiento], map: "idx_lotes_fefo", where: sql`(activo = true)`)
+  @@map("lotes")
+}
+
+model Sectores {
+  id                     Int                                    @id(map: "sectores_pkey") @default(autoincrement())
+  codigo                 String(storage: varchar, length: 30)   @unique(map: "uq_sectores_codigo")
+  nombre                 String(storage: varchar, length: 100)  @unique(map: "uq_sectores_nombre")
+  tipo                   String(storage: varchar, length: 30)
+  descripcion            String(storage: varchar, length: 255)?
+  activo                 Boolean                                @default(true)
+  createdAt              DateTime(precision: 6)                 @default(now()) @map("created_at")
+  updatedAt              DateTime(precision: 6)                 @default(now()) @map("updated_at")
+  alertas                Alertas[]
+  movimientoDetalles     MovimientoDetalles[]
+  stocks                 Stock[]
+  usuarios               Usuarios[]
+  movimientos            Movimientos[]                          @relation(name: "fk_movimientos_sector_destino")
+  movimientosMovimientos Movimientos[]                          @relation(name: "fk_movimientos_sector_origen")
+
+  @@check(expression: sql`((tipo)::text = ANY ((ARRAY['DEPOSITO'::character varying, 'SECTOR_CLINICO'::character varying])::text[]))`, map: "chk_sectores_tipo")
+  @@map("sectores")
+}
+
+model Roles {
+  id          Int                                  @id(map: "roles_pkey") @default(autoincrement())
+  nombre      String(storage: varchar, length: 60) @unique(map: "uq_roles_nombre")
+  activo      Boolean                              @default(true)
+  createdAt   DateTime(precision: 6)               @default(now()) @map("created_at")
+  updatedAt   DateTime(precision: 6)               @default(now()) @map("updated_at")
+  rolPermisos RolPermisos[]
+  usuarios    Usuarios[]
+
+  @@map("roles")
+}
+
+model Usuarios {
+  id                  Int                                   @id(map: "usuarios_pkey") @default(autoincrement())
+  rolId               Int                                   @map("rol_id")
+  sectorPrincipalId   Int?                                  @map("sector_principal_id")
+  username            String(storage: varchar, length: 50)  @unique(map: "uq_usuarios_username")
+  email               String(storage: varchar, length: 150) @unique(map: "uq_usuarios_email")
+  nombreCompleto      String(storage: varchar, length: 150) @map("nombre_completo")
+  passwordHash        String(storage: varchar, length: 255) @map("password_hash")
+  activo              Boolean                               @default(true)
+  intentosFallidos    Int(storage: int2)                    @default(0) @map("intentos_fallidos")
+  bloqueadoHasta      DateTime(precision: 6)?               @map("bloqueado_hasta")
+  debeCambiarPassword Boolean                               @default(true) @map("debe_cambiar_password")
+  ultimoAcceso        DateTime(precision: 6)?               @map("ultimo_acceso")
+  createdAt           DateTime(precision: 6)                @default(now()) @map("created_at")
+  updatedAt           DateTime(precision: 6)                @default(now()) @map("updated_at")
+  auditoriaLogs       AuditoriaLogs[]
+  movimientos         Movimientos[]
+  alertas             Alertas[]                             @relation(name: "fk_alertas_usuario_reconocimiento")
+  alertasAlertas      Alertas[]                             @relation(name: "fk_alertas_usuario_resolucion")
+  rol                 Roles                                 @relation(fields: [rolId], references: [id], onDelete: Restrict, map: "fk_usuarios_rol", index: false)
+  sectorPrincipal     Sectores?                             @relation(fields: [sectorPrincipalId], references: [id], onDelete: SetNull, map: "fk_usuarios_sector_principal", index: false)
+
+  @@check(expression: sql`(intentos_fallidos >= 0)`, map: "chk_usuarios_intentos_fallidos")
+  @@map("usuarios")
+}
+
+model Alertas {
+  id                      BigInt                                @id(map: "alertas_pkey") @default(autoincrement())
+  tipoAlerta              String(storage: varchar, length: 30)  @map("tipo_alerta")
+  severidad               String(storage: varchar, length: 15)
+  estado                  String(storage: varchar, length: 20)  @default("ACTIVA")
+  productoId              Int                                   @map("producto_id")
+  sectorId                Int?                                  @map("sector_id")
+  loteId                  Int?                                  @map("lote_id")
+  usuarioReconocimientoId Int?                                  @map("usuario_reconocimiento_id")
+  fechaReconocimiento     DateTime(precision: 6)?               @map("fecha_reconocimiento")
+  usuarioResolucionId     Int?                                  @map("usuario_resolucion_id")
+  fechaResolucion         DateTime(precision: 6)?               @map("fecha_resolucion")
+  mensaje                 String(storage: varchar, length: 255)
+  fechaGeneracion         DateTime(precision: 6)                @default(now()) @map("fecha_generacion")
+  lote                    Lotes?                                @relation(name: "fk_alertas_lote", fields: [loteId], references: [id], onDelete: Restrict, map: "fk_alertas_lote", index: false)
+  lotes                   Lotes?                                @relation(name: "fk_alertas_lote_producto", fields: [loteId, productoId], references: [id, productoId], onDelete: Restrict, map: "fk_alertas_lote_producto", index: false)
+  producto                Productos                             @relation(fields: [productoId], references: [id], onDelete: Restrict, map: "fk_alertas_producto", index: false)
+  sector                  Sectores?                             @relation(fields: [sectorId], references: [id], onDelete: Restrict, map: "fk_alertas_sector", index: false)
+  usuarioReconocimiento   Usuarios?                             @relation(name: "fk_alertas_usuario_reconocimiento", fields: [usuarioReconocimientoId], references: [id], onDelete: Restrict, map: "fk_alertas_usuario_reconocimiento", index: false)
+  usuarioResolucion       Usuarios?                             @relation(name: "fk_alertas_usuario_resolucion", fields: [usuarioResolucionId], references: [id], onDelete: Restrict, map: "fk_alertas_usuario_resolucion", index: false)
+
+  @@index([tipoAlerta, productoId, sectorId, loteId], map: "uq_alertas_abiertas", where: sql`((estado)::text <> 'RESUELTA'::text)`, unique: true)
+  @@check(expression: sql`((estado)::text = ANY ((ARRAY['ACTIVA'::character varying, 'RECONOCIDA'::character varying, 'RESUELTA'::character varying])::text[]))`, map: "chk_alertas_estado")
+  @@check(expression: sql`((((estado)::text = 'RESUELTA'::text) AND (fecha_resolucion IS NOT NULL)) OR (((estado)::text <> 'RESUELTA'::text) AND (fecha_resolucion IS NULL)))`, map: "chk_alertas_resolucion")
+  @@check(expression: sql`((severidad)::text = ANY ((ARRAY['BAJA'::character varying, 'MEDIA'::character varying, 'ALTA'::character varying, 'CRITICA'::character varying])::text[]))`, map: "chk_alertas_severidad")
+  @@check(expression: sql`((tipo_alerta)::text = ANY ((ARRAY['STOCK_BAJO'::character varying, 'STOCK_NEGATIVO'::character varying, 'PROXIMO_VENCER'::character varying, 'VENCIDO'::character varying])::text[]))`, map: "chk_alertas_tipo")
+  @@check(expression: sql`(((tipo_alerta)::text <> ALL ((ARRAY['PROXIMO_VENCER'::character varying, 'VENCIDO'::character varying])::text[])) OR (lote_id IS NOT NULL))`, map: "chk_alertas_vencimiento_con_lote")
+  @@map("alertas")
+}
+
+model AuditoriaLogs {
+  id                BigInt                                 @id(map: "auditoria_logs_pkey") @default(autoincrement())
+  usuarioId         Int?                                   @map("usuario_id")
+  usernameIntentado String(storage: varchar, length: 50)?  @map("username_intentado")
+  fechaHora         DateTime(precision: 6)                 @default(now()) @map("fecha_hora")
+  accion            String(storage: varchar, length: 50)
+  entidadAfectada   String(storage: varchar, length: 60)   @map("entidad_afectada")
+  entidadId         String(storage: varchar, length: 60)?  @map("entidad_id")
+  resultado         String(storage: varchar, length: 20)
+  detalleError      String(storage: varchar, length: 255)? @map("detalle_error")
+  estadoAnterior    Json(storage: jsonb)?                  @map("estado_anterior")
+  estadoPosterior   Json(storage: jsonb)?                  @map("estado_posterior")
+  ipOrigen          String(storage: varchar, length: 45)?  @map("ip_origen")
+  usuario           Usuarios?                              @relation(fields: [usuarioId], references: [id], onDelete: Restrict, map: "fk_auditoria_usuario", index: "idx_auditoria_usuario_fecha")
+
+  @@index([entidadAfectada, entidadId], map: "idx_auditoria_entidad")
+  @@index([usuarioId, fechaHora], map: "idx_auditoria_usuario_fecha")
+  @@check(expression: sql`((resultado)::text = ANY ((ARRAY['EXITO'::character varying, 'RECHAZADO'::character varying, 'ERROR'::character varying])::text[]))`, map: "chk_auditoria_resultado")
+  @@map("auditoria_logs")
+}
+
+model TiposMovimiento {
+  id              Int                                  @id(map: "tipos_movimiento_pkey") @default(autoincrement())
+  codigo          String(storage: varchar, length: 30) @unique(map: "uq_tipos_movimiento_codigo")
+  nombre          String(storage: varchar, length: 80)
+  efectoStock     Int(storage: int2)                   @map("efecto_stock")
+  aplicaFefo      Boolean                              @default(false) @map("aplica_fefo")
+  requiereMotivo  Boolean                              @default(false) @map("requiere_motivo")
+  requiereDestino Boolean                              @default(false) @map("requiere_destino")
+  movimientos     Movimientos[]
+
+  @@check(expression: sql`(efecto_stock = ANY (ARRAY['-1'::integer, 0, 1]))`, map: "chk_tipos_movimiento_efecto")
+  @@map("tipos_movimiento")
+}
+
+model Movimientos {
+  id                  BigInt                                 @id(map: "movimientos_pkey") @default(autoincrement())
+  tipoMovimientoId    Int                                    @map("tipo_movimiento_id")
+  usuarioId           Int                                    @map("usuario_id")
+  sectorOrigenId      Int                                    @map("sector_origen_id")
+  sectorDestinoId     Int?                                   @map("sector_destino_id")
+  movimientoOrigenId  BigInt?                                @map("movimiento_origen_id")
+  fechaHora           DateTime(precision: 6)                 @default(now()) @map("fecha_hora")
+  motivo              String(storage: varchar, length: 255)?
+  observaciones       String?
+  generoStockNegativo Boolean                                @default(false) @map("genero_stock_negativo")
+  movimientoDetalles  MovimientoDetalles[]
+  movimientoOrigen    Movimientos?                           @relation(name: "fk_movimientos_origen", fields: [movimientoOrigenId], references: [id], onDelete: Restrict, map: "fk_movimientos_origen", index: false)
+  movimientos         Movimientos[]                          @relation(name: "fk_movimientos_origen")
+  sectorDestino       Sectores?                              @relation(name: "fk_movimientos_sector_destino", fields: [sectorDestinoId], references: [id], onDelete: Restrict, map: "fk_movimientos_sector_destino", index: false)
+  sectorOrigen        Sectores                               @relation(name: "fk_movimientos_sector_origen", fields: [sectorOrigenId], references: [id], onDelete: Restrict, map: "fk_movimientos_sector_origen", index: false)
+  tipoMovimiento      TiposMovimiento                        @relation(fields: [tipoMovimientoId], references: [id], onDelete: Restrict, map: "fk_movimientos_tipo")
+  usuario             Usuarios                               @relation(fields: [usuarioId], references: [id], onDelete: Restrict, map: "fk_movimientos_usuario", index: false)
+
+  @@index([fechaHora], map: "idx_movimientos_fecha")
+  @@index([tipoMovimientoId], map: "idx_movimientos_tipo")
+  @@check(expression: sql`((sector_destino_id IS NULL) OR (sector_destino_id <> sector_origen_id))`, map: "chk_movimientos_destino_distinto")
+  @@map("movimientos")
+}
+
+model MovimientoDetalles {
+  id                 BigInt                           @id(map: "movimiento_detalles_pkey") @default(autoincrement())
+  movimientoId       BigInt                           @map("movimiento_id")
+  productoId         Int                              @map("producto_id")
+  loteId             Int?                             @map("lote_id")
+  sectorId           Int                              @map("sector_id")
+  signo              Int(storage: int2)
+  cantidad           Decimal(precision: 12, scale: 2)
+  cantidadAnterior   Decimal(precision: 12, scale: 2) @map("cantidad_anterior")
+  cantidadResultante Decimal(precision: 12, scale: 2) @map("cantidad_resultante")
+  lote               Lotes?                           @relation(name: "fk_detalles_lote", fields: [loteId], references: [id], onDelete: Restrict, map: "fk_detalles_lote", index: false)
+  lotes              Lotes?                           @relation(name: "fk_detalles_lote_producto", fields: [loteId, productoId], references: [id, productoId], onDelete: Restrict, map: "fk_detalles_lote_producto", index: false)
+  movimiento         Movimientos                      @relation(fields: [movimientoId], references: [id], onDelete: Restrict, map: "fk_detalles_movimiento")
+  producto           Productos                        @relation(fields: [productoId], references: [id], onDelete: Restrict, map: "fk_detalles_producto", index: "idx_detalles_producto_lote")
+  sector             Sectores                         @relation(fields: [sectorId], references: [id], onDelete: Restrict, map: "fk_detalles_sector", index: false)
+
+  @@index([movimientoId], map: "idx_detalles_movimiento")
+  @@index([productoId, loteId], map: "idx_detalles_producto_lote")
+  @@check(expression: sql`(cantidad > (0)::numeric)`, map: "chk_detalles_cantidad")
+  @@check(expression: sql`(cantidad_resultante = (cantidad_anterior + ((signo)::numeric * cantidad)))`, map: "chk_detalles_resultado")
+  @@check(expression: sql`(signo = ANY (ARRAY['-1'::integer, 1]))`, map: "chk_detalles_signo")
+  @@map("movimiento_detalles")
+}
+
+model Permisos {
+  id          Int                                  @id(map: "permisos_pkey") @default(autoincrement())
+  codigo      String(storage: varchar, length: 60) @unique(map: "uq_permisos_codigo")
+  rolPermisos RolPermisos[]
+
+  @@map("permisos")
+}
+
+model RolPermisos {
+  rolId     Int      @map("rol_id")
+  permisoId Int      @map("permiso_id")
+  permiso   Permisos @relation(fields: [permisoId], references: [id], onDelete: Cascade, map: "fk_rol_permisos_permiso", index: false)
+  rol       Roles    @relation(fields: [rolId], references: [id], onDelete: Cascade, map: "fk_rol_permisos_rol", index: "pk_rol_permisos")
+
+  @@id([rolId, permisoId], map: "pk_rol_permisos")
+  @@map("rol_permisos")
+}
+
+model Stock {
+  id                  Int                               @id(map: "stock_pkey") @default(autoincrement())
+  productoId          Int                               @map("producto_id")
+  sectorId            Int                               @map("sector_id")
+  loteId              Int?                              @map("lote_id")
+  cantidad            Decimal(precision: 12, scale: 2)  @default(0)
+  stockMinimoSector   Decimal(precision: 12, scale: 2)? @map("stock_minimo_sector")
+  ultimaActualizacion DateTime(precision: 6)            @default(now()) @map("ultima_actualizacion")
+  lote                Lotes?                            @relation(name: "fk_stock_lote", fields: [loteId], references: [id], onDelete: Restrict, map: "fk_stock_lote", index: false)
+  lotes               Lotes?                            @relation(name: "fk_stock_lote_producto", fields: [loteId, productoId], references: [id, productoId], onDelete: Restrict, map: "fk_stock_lote_producto", index: false)
+  producto            Productos                         @relation(fields: [productoId], references: [id], onDelete: Restrict, map: "fk_stock_producto", index: "uq_stock_producto_sector_lote")
+  sector              Sectores                          @relation(fields: [sectorId], references: [id], onDelete: Restrict, map: "fk_stock_sector")
+
+  @@unique([productoId, sectorId, loteId], map: "uq_stock_producto_sector_lote")
+  @@index([sectorId], map: "idx_stock_sector")
+  @@check(expression: sql`((stock_minimo_sector IS NULL) OR (stock_minimo_sector >= (0)::numeric))`, map: "chk_stock_minimo_sector")
+  @@map("stock")
+}
