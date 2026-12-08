@@ -27,7 +27,7 @@ compilación sin emitir (`tsc --noEmit`), lint y tests. Esto es lo que se compro
 
 | Comprobación | Comando / método | Resultado |
 | :--- | :--- | :--- |
-| Repositorio limpio | `git status --short` | Sin cambios pendientes. Último commit: `9eb0b89 feat(infra): base de datos, prisma database-first e infraestructura base`. |
+| Repositorio limpio | `git status --short` | Sin cambios pendientes. Último commit: `4817207 test(common): cubrir JwtAuthGuard y validación de entorno (T0.5)`. |
 | Node.js | `node --version` | `v22.18.0` (cumple `^22.18`). |
 | CLI de Prisma | `npx prisma --version` | `8.0.0-rc.40`. |
 | Runtime Prisma | `package.json` | `@prisma/orm-postgres` `^8.0.0-rc.28`. |
@@ -36,7 +36,7 @@ compilación sin emitir (`tsc --noEmit`), lint y tests. Esto es lo que se compro
 | Suite SQL | ejecución de `db/farmacia_mvp_tests_v2.sql` (termina en `ROLLBACK`) | **34/34 PASS, 0 FAIL**. La base quedó sin cambios. |
 | TypeScript | `npx tsc --noEmit -p tsconfig.json` | Sin errores. |
 | Lint | `npm run lint` | Sin errores. |
-| Tests unitarios | `npm test` (Vitest) | 4 archivos, 14 tests, todos en verde. |
+| Tests unitarios | `npm test` (Vitest) | 6 archivos, 20 tests, todos en verde. |
 
 **Conclusión:** la infraestructura de F0 está operativa y la base desplegada cumple las reglas.
 El código de negocio (auth, catálogo, stock, movimientos, alertas, reportes) **no existe todavía**.
@@ -49,7 +49,7 @@ El código de negocio (auth, catálogo, stock, movimientos, alertas, reportes) *
 | T0.2 | Fase 0 (Rebeca) | Completada | **Cumplida**: `contract.prisma`, `contract.json` y `contract.d.ts` existen. | Nada; recordar el warning aceptado en U-08. |
 | T0.3 | Rebeca (U-01) | Completada | **Cumplida**: timezone AR en la base. | Nada. |
 | T0.4 | Rebeca | Completada | **Cumplida**: `main.ts` con prefijo, ValidationPipe, BigInt, Swagger y filtro PG. | Nada. |
-| T0.5 | Rebeca | En progreso | **Parcial**: existen decoradores, tipos, utils, filtro, guards y validación de env. | Tests de `JwtAuthGuard` y de `env.validation`; la integración de guards es de T1.3. |
+| T0.5 | Rebeca | Completada | **Cumplida**: existe toda la estructura `src/common` y `env.validation` con specs de `JwtAuthGuard`, `PermissionsGuard`, `SectorScopeGuard`, `date-ar.util` y `env.validation`. | Nada; la integración de guards en endpoints es de T1.3. |
 | T0.6 | Rebeca | Completada | **Cumplida**: contratos en `src/common/contracts/`. | Nada. |
 | T0.7 | Ignacio | Pendiente | **La suite pasa 34/34** cuando se ejecuta. | Dejar evidencia formal y actualizar el plan (la ejecución formal es de Ignacio). |
 | T1.1 | Kevin | Pendiente | No existe módulo `auth`. | Todo. |
@@ -288,7 +288,7 @@ Una tarea se considera terminada solo si:
 ### 0.6 Orden de ejecución recomendado
 
 ```text
-Semana 1  F0: T0.5 (Rebeca) y T0.7 (Ignacio) en paralelo.
+Semana 1  F0: T0.7 (Ignacio) — ejecución formal y evidencia. T0.5 ya está cerrada.
           Cierre de U-05 y U-09 por los tres.
 
 Semana 2  F1 en tres bloques paralelos:
@@ -320,8 +320,8 @@ modular de NestJS conectado por Prisma 8 Database-First.
 **Criterio de aceptación de la fase:** base levantada, suite SQL aprobada y aplicación NestJS
 iniciando sin errores con Swagger accesible.
 
-**Estado de la fase:** T0.1, T0.2, T0.3, T0.4 y T0.6 están cumplidas. Quedan T0.5 (parcial) y T0.7
-(ejecución formal pendiente, aunque la suite ya pasa en esta máquina).
+**Estado de la fase:** T0.1–T0.6 están cumplidas. Solo queda T0.7 (ejecución formal pendiente,
+aunque la suite ya pasa en esta máquina).
 
 ### T0.1 — Despliegue de `farmacia_mvp.sql` + seeds
 
@@ -438,202 +438,40 @@ npm run start:dev
 
 ### T0.5 — Estructura base `src/common` + validación de entorno
 
-**Responsable:** Rebeca.
-**Estado:** **Parcialmente implementada.** Ya existen:
+**Responsable:** Rebeca. **Estado verificado: cumplida** (commit `4817207`).
+
+**Qué existe**
 
 ```text
 src/common/decorators/current-user.decorator.ts
 src/common/decorators/require-permissions.decorator.ts
 src/common/decorators/audit-action.decorator.ts
 src/common/filters/postgres-exception.filter.ts
-src/common/guards/jwt-auth.guard.ts
-src/common/guards/permissions.guard.ts        (+ spec)
-src/common/guards/sector-scope.guard.ts       (+ spec)
+src/common/guards/jwt-auth.guard.ts              (+ spec)
+src/common/guards/permissions.guard.ts           (+ spec)
+src/common/guards/sector-scope.guard.ts          (+ spec)
 src/common/types/auth-user.ts
-src/common/utils/date-ar.util.ts              (+ spec)
-src/common/contracts/*                        (T0.6)
-src/config/env.validation.ts
+src/common/utils/date-ar.util.ts                 (+ spec)
+src/common/contracts/*                           (T0.6)
+src/config/env.validation.ts                     (+ spec)
 ```
 
-#### A. ¿Qué queremos lograr?
+**Verificación realizada**
 
-Cerrar la base transversal con **cobertura de tests** suficiente para que los guards y la validación
-de entorno no se rompan cuando F1 los empiece a usar. No se trata de agregar funcionalidad nueva, sino
-de asegurar lo que ya existe y dejar explícito qué parte se completa en T1.3.
+- `JwtAuthGuard` tiene spec propio: permite la request cuando ya existe `req.user` y rechaza con
+  `UnauthorizedException` (401) cuando no hay usuario.
+- `validateEnv` tiene spec propio: configuración mínima con `PORT` por defecto, `PORT`/`NODE_ENV`
+  explícitos, rechazo si falta `DATABASE_URL` y rechazo de `PORT` fuera de rango.
+- `npm test` (Vitest) corre los 6 archivos de spec en verde; `npx tsc --noEmit` y `npm run lint`
+  pasan sin errores.
+- No se agregaron dependencias ni se modificó el comportamiento existente.
 
-#### B. ¿Por qué necesitamos hacerlo?
+**Límite de la tarea**
 
-`JwtAuthGuard` y `env.validation.ts` son puntos de entrada de **todas** las peticiones. Un error ahí
-no rompe un endpoint: rompe la aplicación entera o deja pasar peticiones sin autenticar. Además, el
-equipo necesita una red de seguridad antes de tocar los guards en T1.3.
-
-#### C. Conceptos que debemos conocer
-
-- **Guard**: clase con `canActivate(context)`. Devuelve `true` para permitir o lanza una excepción
-  (`UnauthorizedException`, `ForbiddenException`) para rechazar. Se ejecuta antes del controller.
-- **`ExecutionContext`**: objeto que da acceso al handler, la clase y la request HTTP. En los tests se
-  puede simular con un objeto mínimo, como ya hacen `permissions.guard.spec.ts` y
-  `sector-scope.guard.spec.ts`.
-- **Validación de entorno**: `ConfigModule.forRoot({ validate })` llama a `validateEnv` al arrancar.
-  Si devuelve un objeto, ese objeto queda como configuración validada; si lanza, la app no arranca.
-- **Test unitario de un guard**: no hace falta levantar Nest ni la base; se construye el guard con sus
-  dependencias simuladas y se le pasa un `ExecutionContext` falso.
-
-#### D. Preparación
-
-- T0.4 y T0.6 terminadas (lo están).
-- Leer `src/common/guards/permissions.guard.spec.ts` y `src/common/guards/sector-scope.guard.spec.ts`
-  para copiar el estilo.
-- Confirmar que `npm test` pasa antes de empezar (hoy: 4 archivos, 14 tests).
-- **No** instalar dependencias nuevas en esta tarea.
-
-#### E. Implementación paso a paso
-
-**Paso 1 — Test de `JwtAuthGuard`**
-
-- **Qué hacer:** crear `src/common/guards/jwt-auth.guard.spec.ts`.
-- **Dónde:** al lado del guard.
-- **Por qué:** hoy el guard solo verifica que `request.user` exista. Es el contrato que usan todos los
-  endpoints protegidos; si alguien lo cambia sin test, la autenticación puede quedar abierta.
-- **Cómo:** usar el mismo helper `ctx()` de los otros specs.
-
-```ts
-import { UnauthorizedException } from '@nestjs/common';
-import type { ExecutionContext } from '@nestjs/common';
-import type { AuthUser } from '../types/auth-user';
-import { JwtAuthGuard } from './jwt-auth.guard';
-
-function ctx(user: AuthUser | undefined): ExecutionContext {
-  return {
-    switchToHttp: () => ({ getRequest: () => ({ user }) }),
-  } as unknown as ExecutionContext;
-}
-
-const usuario: AuthUser = {
-  id: 7,
-  username: 'enf.uti',
-  rol: 'Enfermería de Sector',
-  permisos: ['CONSULTAR', 'MOVER_STOCK'],
-  sectorPrincipalId: 6,
-  debeCambiarPassword: false,
-};
-
-describe('JwtAuthGuard', () => {
-  it('permite cuando la request ya tiene usuario autenticado', () => {
-    expect(new JwtAuthGuard().canActivate(ctx(usuario))).toBe(true);
-  });
-
-  it('rechaza con 401 cuando no hay usuario', () => {
-    expect(() => new JwtAuthGuard().canActivate(ctx(undefined))).toThrow(
-      UnauthorizedException,
-    );
-  });
-});
-```
-
-- **Resultado esperado:** `npm test -- jwt-auth` pasa en verde.
-
-> **Nota:** en T1.3 este guard va a cambiar para verificar el JWT de verdad. El test se mantiene:
-> sigue exigiendo que sin usuario se responda 401. Si el guard pasa a extender `AuthGuard('jwt')`,
-> el test se adapta en T1.3, no se borra.
-
-**Paso 2 — Test de `validateEnv`**
-
-- **Qué hacer:** crear `src/config/env.validation.spec.ts`.
-- **Dónde:** al lado de `env.validation.ts`.
-- **Por qué:** si `DATABASE_URL` falta, la app debe fallar al arrancar con un mensaje claro, no con un
-  error críptico de conexión más tarde.
-- **Cómo:** probar cuatro casos: válido, sin `DATABASE_URL`, `PORT` inválido y `PORT` por defecto.
-
-```ts
-import { validateEnv } from './env.validation';
-
-describe('validateEnv', () => {
-  it('acepta una configuración mínima y aplica PORT por defecto', () => {
-    const env = validateEnv({ DATABASE_URL: 'postgresql://x:y@localhost:5432/db' });
-    expect(env.DATABASE_URL).toContain('postgresql://');
-    expect(env.PORT).toBe(3000);
-    expect(env.NODE_ENV).toBe('development');
-  });
-
-  it('acepta PORT y NODE_ENV explícitos', () => {
-    const env = validateEnv({
-      DATABASE_URL: 'postgresql://x:y@localhost:5432/db',
-      PORT: '4000',
-      NODE_ENV: 'test',
-    });
-    expect(env.PORT).toBe(4000);
-    expect(env.NODE_ENV).toBe('test');
-  });
-
-  it('rechaza si falta DATABASE_URL', () => {
-    expect(() => validateEnv({})).toThrow(/DATABASE_URL/);
-  });
-
-  it('rechaza un PORT fuera de rango', () => {
-    expect(() =>
-      validateEnv({
-        DATABASE_URL: 'postgresql://x:y@localhost:5432/db',
-        PORT: '70000',
-      }),
-    ).toThrow(/PORT/);
-  });
-});
-```
-
-- **Resultado esperado:** los 4 tests pasan.
-
-**Paso 3 — Documentar el límite de T0.5**
-
-- **Qué hacer:** agregar un comentario breve en `src/common/README` no es necesario; alcanza con
-  actualizar el estado del plan en el commit.
-- **Por qué:** la frase “falta la integración de los guards en los módulos de dominio” del plan
-  corresponde a T1.3 (Kevin) y a los endpoints de cada módulo. Si se intenta “integrar” guards antes
-  de que existan módulos, no hay dónde hacerlo.
-- **Resultado esperado:** T0.5 se cierra con cobertura de tests; la integración queda trazada en T1.3.
-
-#### F. Pruebas
-
-```powershell
-npx tsc --noEmit -p tsconfig.json
-npm run lint
-npm test
-npm run test:cov
-```
-
-- Esperado: 6 archivos de test (los 4 actuales + 2 nuevos), todos en verde.
-- Revisar en el reporte de cobertura que `jwt-auth.guard.ts` y `env.validation.ts` tengan cobertura.
-
-#### G. Criterios de aceptación
-
-1. Existe `src/common/guards/jwt-auth.guard.spec.ts` y prueba el caso 401 y el caso permitido.
-2. Existe `src/config/env.validation.spec.ts` y prueba configuración válida, falta de `DATABASE_URL`,
-   `PORT` inválido y `PORT` por defecto.
-3. `npm test` pasa completo.
-4. `npx tsc --noEmit` y `npm run lint` pasan.
-5. No se agregaron dependencias ni se modificó el comportamiento existente.
-6. El commit actualiza el estado de T0.5 en `specs/implementation-plan.md` y deja constancia de que la
-   integración de guards se completa en T1.3.
-
-#### H. Errores frecuentes
-
-- **Testear el guard con Nest completo.** No hace falta; es lento y acopla el test a la base.
-- **Mockear `getRequest` sin `user`.** El guard lanza `TypeError` en vez de `UnauthorizedException`.
-  Devolver siempre `{ user: undefined }` cuando no hay usuario.
-- **Importar `AuthUser` como valor.** Es una interfaz: usar `import type`.
-- **Probar `validateEnv` con `PORT: 0`.** `PORT=0` es inválido según la implementación actual
-  (`port <= 0`); usar `70000` o `'abc'` para el caso inválido.
-
-#### I. Resultado final
-
-La base transversal queda cubierta por tests. `JwtAuthGuard` y `validateEnv` no pueden romperse en
-silencio. Queda claro que la aplicación de guards a endpoints es parte de T1.3 y de cada módulo.
-
-#### J. Documentación y entrega
-
-- Actualizar en `specs/implementation-plan.md` el estado de T0.5 a “Completada” con la nota de que la
-  integración se completa en T1.3.
-- Commit sugerido: `test(common): cubrir JwtAuthGuard y validación de entorno (T0.5)`.
+La estructura base y su cobertura terminan acá. La **integración** de los guards en endpoints de
+dominio — autenticación JWT real, permisos contra `rol_permisos` y alcance de sector — es trabajo de
+**T1.3** (Kevin) y de cada módulo de F1. En T1.3 el spec de `JwtAuthGuard` se adapta si el guard pasa
+a verificar el JWT de verdad; no se borra.
 
 ### T0.6 — Contratos compartidos entre módulos
 
