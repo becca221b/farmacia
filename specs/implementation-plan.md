@@ -118,7 +118,7 @@ Cada desbloqueo es una respuesta o decisión que falta. La columna **Depende de*
 | **T0.2** | `npx prisma contract infer --output ./src/prisma/contract.prisma` + `npm run contract:emit`. | T0.1 | **Completada** | — |
 | **T0.3** | Zona horaria institucional: `ALTER DATABASE farmacia_db SET timezone TO 'America/Argentina/Buenos_Aires'` persistida en `db/farmacia_mvp.sql`. | T0.1 | **Completada** | — |
 | **T0.4** | Config global en `main.ts` (Rebeca): `ValidationPipe` estricto, serializador `BigInt -> string`, Swagger en `/api/docs` y `PostgresExceptionFilter` (mapeo PG `23505`/`23503`/`23514`/`23001` → HTTP `400`/`409`/`422`). | U-09 | **Completada** | — |
-| **T0.5** | Estructura base `src/common` (decorators, guards, `utils/date-ar.util.ts`) + `@nestjs/config` con validación de env (Rebeca). | U-09 | **En progreso** | Ya existen decoradores, tipos de usuario, fecha Argentina, guards y validación de entorno; falta completar la cobertura funcional y la integración de los guards en los módulos de dominio |
+| **T0.5** | Estructura base `src/common` (decorators, guards, `utils/date-ar.util.ts`) + `@nestjs/config` con validación de env (Rebeca). | U-09 | **Completada** | Cubierto con specs (`jwt-auth.guard.spec.ts`, `env.validation.spec.ts`); la integración de los guards en endpoints de dominio se completa en T1.3 |
 | **T0.6** | Contratos compartidos entre módulos: `MovementContext`, `StockEvaluationEvent`, DTOs base de paginación (Rebeca). | U-09 | **Completada** | Implementados en `src/common/contracts/` (`prisma-transaction.ts`, `movement-context.ts`, `stock-evaluation-event.ts`, `pagination.dto.ts`, `index.ts`) |
 | **T0.7** | Ejecutar y aprobar `db/farmacia_mvp_tests_v2.sql` contra la base desplegada (Ignacio). | T0.1 | **Pendiente** | — |
 

@@ -285,7 +285,7 @@ El filtro global `PostgresExceptionFilter` intercepta errores lanzados por los *
 ## 7. Estrategia de Pruebas y Criterios de Validación
 
 1. **Pruebas de Integridad de Base de Datos (SQL):** Ejecución obligatoria de `db/farmacia_mvp_tests_v2.sql` (casos de prueba positivos y negativos) en el pipeline CI/CD sobre PostgreSQL 16+ tras cada cambio de DDL y antes de ejecutar `prisma contract infer`.
-2. **Pruebas Unitarias (Jest):** Cobertura sobre el algoritmo de partición FEFO, cálculo de vigencias, validaciones de fraccionamiento (`Decimal`) y reglas de permisos por rol/sector.
+2. **Pruebas Unitarias (Vitest):** Cobertura sobre el algoritmo de partición FEFO, cálculo de vigencias, validaciones de fraccionamiento (`Decimal`) y reglas de permisos por rol/sector.
 3. **Pruebas E2E (Supertest + PostgreSQL Testcontainers):**
    * Simulación de concurrencia: 10 peticiones simultáneas de `EGRESO` sobre un mismo producto/lote verificando que el bloqueo `FOR UPDATE` impida saldos inconsistentes y respete `cantidad_resultante = cantidad_anterior + (signo * cantidad)`.
    * Ciclo completo de `INGRESO` $\rightarrow$ `REPOSICION` (FEFO) $\rightarrow$ `EGRESO` $\rightarrow$ `STOCK_NEGATIVO` $\rightarrow$ `REGULARIZACION` y verificación de cierre automático de alertas e inmutabilidad en `auditoria_logs`.
