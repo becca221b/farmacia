@@ -1,7 +1,7 @@
 # Plan de Implementación Backend — Sistema de Gestión y Automatización de Farmacia Clínica (MVP)
 
 **Proyecto:** TFI — Sistema de Gestión y Automatización de Farmacia Clínica
-**Basado en:** `specs/product_brief.md`, `specs/business_rules.md` (33 reglas) y `specs/technical-spec.md.md`
+**Basado en:** `specs/product_brief.md`, `specs/business_rules.md` (33 reglas) y `specs/technical-spec.md`
 **Equipo:** Ignacio (Catálogo + Auditoría + Arquitectura Base), Kevin (Auth/RBAC + Stock/FEFO), Rebeca (Motor de Movimientos + Alertas + Reportes)
 **Stack:** NestJS 12 + TypeScript 6 + Prisma ORM 8 (`@prisma/orm-postgres`, Database-First) + PostgreSQL 16+
 
@@ -39,7 +39,7 @@ La carga de trabajo se divide equilibrando los **3 módulos núcleo del negocio*
 * **Código de negocio:** no hay módulos de dominio implementados (`auth`, `catalog`, `inventory`, `movements`, `alerts` ni `reports`). El código actual se limita al bootstrap de NestJS, la infraestructura transversal y guards reutilizables.
 * **Infraestructura implementada:** `main.ts` configura prefijo `/api/v1`, `ValidationPipe`, Swagger en `/api/docs`, serialización de `BigInt`, shutdown hooks y `PostgresExceptionFilter`; `src/common` incluye decoradores, tipos de usuario, utilidades de fecha Argentina, el filtro PostgreSQL y los guards `JwtAuthGuard`, `PermissionsGuard` y `SectorScopeGuard` con pruebas unitarias. `@nestjs/config` valida `DATABASE_URL`, `PORT`, `NODE_ENV` y las variables opcionales de Observe.
 * **Observabilidad:** `AppModule` integra `@nestjs/observe`; las credenciales se cargan desde `OBSERVE_APP_KEY` y `OBSERVE_APP_SECRET` y el módulo permanece sin telemetría hasta configurarlas.
-* **Avance global estimado:** Fase 0 ~90% (T0.1–T0.4 y T0.6 completadas; T0.5 parcialmente implementada; falta la validación SQL T0.7). Fase 1 sin endpoints ni servicios de negocio; solo se adelantaron los guards transversales. Fases 2–4 sin iniciar.
+* **Avance global estimado:** Fase 0 ~90% (T0.1–T0.6 completadas; falta la validación SQL T0.7). Fase 1 sin endpoints ni servicios de negocio; solo se adelantaron los guards transversales. Fases 2–4 sin iniciar.
 
 ### 3.2 Mapa de fases
 
@@ -100,7 +100,7 @@ Cada desbloqueo es una respuesta o decisión que falta. La columna **Depende de*
 
 1. **U-09 (todos):** verificar Node `^22.18+` antes de seguir — es requisito del CLI de Prisma 8.
 2. **T0.7 (Ignacio):** correr `db/farmacia_mvp_tests_v2.sql` cuanto antes — valida que el DDL desplegado realmente enforce las reglas antes de escribir código contra él. Es ahora el único bloqueo de Fase 0.
-3. **T0.5 (Rebeca):** completar la cobertura e integración de la infraestructura transversal; T0.4 ya está cerrada.
+3. **T0.5 (Rebeca): ✅ Completada** — estructura `src/common` y validación de entorno con cobertura de tests (`jwt-auth.guard.spec.ts`, `env.validation.spec.ts`); la integración de los guards en endpoints de dominio se completa en T1.3.
 4. **U-05 (equipo):** decidir la estrategia de sesión antes de implementar `POST /auth/login` (T1.1); mientras tanto se puede avanzar con el provisorio JWT + refresh. Los guards de T1.3 pueden reutilizarse una vez disponible el guard de autenticación real.
 5. **T0.6 (Rebeca): ✅ Completada** — contratos compartidos en `src/common/contracts/` (`MovementContext`, `StockEvaluationEvent`, `PaginationQueryDto`/`PaginatedResponse`, `PrismaTransaction`); F1.6, F1.11 y F2.1 ya pueden avanzar.
 
@@ -118,7 +118,7 @@ Cada desbloqueo es una respuesta o decisión que falta. La columna **Depende de*
 | **T0.2** | `npx prisma contract infer --output ./src/prisma/contract.prisma` + `npm run contract:emit`. | T0.1 | **Completada** | — |
 | **T0.3** | Zona horaria institucional: `ALTER DATABASE farmacia_db SET timezone TO 'America/Argentina/Buenos_Aires'` persistida en `db/farmacia_mvp.sql`. | T0.1 | **Completada** | — |
 | **T0.4** | Config global en `main.ts` (Rebeca): `ValidationPipe` estricto, serializador `BigInt -> string`, Swagger en `/api/docs` y `PostgresExceptionFilter` (mapeo PG `23505`/`23503`/`23514`/`23001` → HTTP `400`/`409`/`422`). | U-09 | **Completada** | — |
-| **T0.5** | Estructura base `src/common` (decorators, guards, `utils/date-ar.util.ts`) + `@nestjs/config` con validación de env (Rebeca). | U-09 | **En progreso** | Ya existen decoradores, tipos de usuario, fecha Argentina, guards y validación de entorno; falta completar la cobertura funcional y la integración de los guards en los módulos de dominio |
+| **T0.5** | Estructura base `src/common` (decorators, guards, `utils/date-ar.util.ts`) + `@nestjs/config` con validación de env (Rebeca). | U-09 | **Completada** | Cubierto con specs (`jwt-auth.guard.spec.ts`, `env.validation.spec.ts`); la integración de los guards en endpoints de dominio se completa en T1.3 |
 | **T0.6** | Contratos compartidos entre módulos: `MovementContext`, `StockEvaluationEvent`, DTOs base de paginación (Rebeca). | U-09 | **Completada** | Implementados en `src/common/contracts/` (`prisma-transaction.ts`, `movement-context.ts`, `stock-evaluation-event.ts`, `pagination.dto.ts`, `index.ts`) |
 | **T0.7** | Ejecutar y aprobar `db/farmacia_mvp_tests_v2.sql` contra la base desplegada (Ignacio). | T0.1 | **Pendiente** | — |
 
@@ -201,7 +201,7 @@ Cada desbloqueo es una respuesta o decisión que falta. La columna **Depende de*
 ## 9. Resumen de Dependencias Críticas entre Módulos
 
 ```text
-[F0: BD + Prisma 8 + Infraestructura base (~90%; T0.5 en progreso, T0.7 pendiente)]
+[F0: BD + Prisma 8 + Infraestructura base (~90%; T0.1–T0.6 completadas, solo T0.7 pendiente)]
           │
           ├──► [F1: Auth/RBAC + Stock + Selector FEFO (Kevin)] ──┐
           ├──► [F1: Catálogo + Lotes + Auditoría (Ignacio)] ─────┼──► [F2: Motor Transaccional 8 Movimientos (Rebeca)]
@@ -213,4 +213,4 @@ Cada desbloqueo es una respuesta o decisión que falta. La columna **Depende de*
                                                                 [F4: Pruebas E2E, Concurrencia y QA (Equipo)]
 ```
 
-**Cuello de botella principal:** T0.7 (validación SQL); T0.6 (contratos compartidos) ya está cerrada en `src/common/contracts/` y T0.5 conserva trabajo pendiente de integración. T0.4 ya está cerrada, y los guards base de T1.3 están parcialmente implementados, pero dependen de la autenticación JWT y de los endpoints de dominio.
+**Cuello de botella principal:** T0.7 (validación SQL). T0.4, T0.5 y T0.6 ya están cerradas; los guards base de T1.3 están parcialmente implementados, pero dependen de la autenticación JWT y de los endpoints de dominio.
