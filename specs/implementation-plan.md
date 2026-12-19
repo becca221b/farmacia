@@ -141,7 +141,7 @@ Cada desbloqueo es una respuesta o decisión que falta. La columna **Depende de*
 | **T1.7** | CRUD categorías y `/productos` — `GET` con búsqueda/autocompletado, `POST`, `PATCH` (Ignacio); manejo de `409` por `trg_productos_inmutabilidad_trazabilidad`. | T0.4, T1.3 | **Pendiente** | — |
 | **T1.8** | `GET /lotes` con vigencia (`VIGENTE`/`PROXIMO_VENCER`/`VENCIDO`) y `POST /lotes` validando unicidad `(producto_id, numero_lote)` y coherencia lote/vencimiento (Ignacio). | T1.7 | **Pendiente** | — |
 | **T1.9** | `AuditInterceptor` + `AuditService` + `GET /auditoria` (`VER_AUDITORIA`) (Ignacio): registro `EXITO`/`RECHAZADO`/`ERROR` con snapshots JSONB e IP. | T0.4, T1.3 | **Pendiente** | — |
-| **T1.10** | Utilidades de validación aritmética con codec `pg/numeric` (fraccionamiento `cantidad % 1 == 0` si `admite_fraccion = FALSE`) (Rebeca). | U-09 | **Pendiente** | — |
+| **T1.10** | Utilidades de validación aritmética con codec `pg/numeric` (fraccionamiento `cantidad % 1 == 0` si `admite_fraccion = FALSE`) (Rebeca). | U-09 | **Completada** | — |
 | **T1.11** | Interfaz `AlertEvaluatorService` para evaluación síncrona dentro de la transacción de movimientos (Rebeca). | T0.6 | **Pendiente** | — |
 
 ---

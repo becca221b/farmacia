@@ -61,7 +61,7 @@ El código de negocio (auth, catálogo, stock, movimientos, alertas, reportes) *
 | T1.7 | Ignacio | Pendiente | No existe. | Todo. |
 | T1.8 | Ignacio | Pendiente | No existe. | Todo. |
 | T1.9 | Ignacio | Pendiente | No existe (tampoco `src/common/interceptors/`). | Todo. |
-| T1.10 | Rebeca | Pendiente | No existe. | Todo. |
+| T1.10 | Rebeca | Completada | **Cumplida**: existe `decimal.util.ts` + spec y nota en `src/common/README.md`. | Nada. |
 | T1.11 | Rebeca | Pendiente | No existe. | Todo. |
 | T2.1–T2.8 | Rebeca / Kevin / Ignacio | Pendientes | No existe `movements`. | Todo. |
 | T3.1–T3.6 | Rebeca / Kevin / Ignacio | Pendientes | No existen `alerts` ni `reports`. | Todo. |
@@ -2877,9 +2877,21 @@ La bitácora es confiable, consultable y append-only. Habilita T2.7 (rechazos tr
 
 ### T1.10 — Utilidades de validación aritmética (`pg/numeric`)
 
-**Responsable:** Rebeca.
-**Estado:** Pendiente. La guía ya propone una implementación de referencia en la sección 0.5.c; esta
-tarea la formaliza en el repositorio con tests.
+**Responsable:** Rebeca. **Estado verificado: cumplida.**
+
+**Qué existe**
+
+- `src/common/utils/decimal.util.ts`: conversiones exactas a centésimas `BigInt`, operaciones
+  decimales, comparación y validación de fraccionamiento.
+- `src/common/utils/decimal.util.spec.ts`: cobertura Vitest de conversiones, errores, fraccionamiento
+  y operaciones.
+- `src/common/README.md`: convención para no usar `number`/`parseFloat`/`toFixed` con `NUMERIC(12,2)`.
+
+**Verificación realizada**
+
+- `npx vitest run src/common/utils/decimal.util.spec.ts`: 11 tests en verde.
+- `npm test`: 7 archivos, 31 tests en verde.
+- `npx tsc --noEmit -p tsconfig.json`, `npm run lint` y `npm run build`: sin errores.
 
 #### A. ¿Qué queremos lograr?
 
